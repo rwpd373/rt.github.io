@@ -207,7 +207,7 @@
   <main class="wrap">
     <section class="hero">
       <div class="pill"><span class="dot"></span> Online</div>
-      <h1>RT SN Password Generator</h1>
+      <h1>RT SN password Generator</h1>
       <p class="subtitle">Генерация пароля супер пользователя по серийному номеру </p>
     </section>
 
@@ -220,6 +220,15 @@
         <button id="runBtn" type="button">Рассчитать</button>
       </div>
       <div class="hint">Поддерживаются форматы: <span class="mono">HWTCB5210BA6</span>, <span class="mono">48575443B5210BA6</span> или только хвост <span class="mono">B5210BA6</span>.</div>
+
+      <div style="margin-top:16px;">
+        <label for="brandInput">Ручной Brand / Prefix</label>
+        <div class="input-row">
+          <input id="brandInput" autocomplete="off" spellcheck="false" placeholder="Например: Transservice, Rotek, Electra" />
+          <button id="customBtn" type="button">Рассчитать</button>
+        </div>
+        <div class="hint">Для ручного варианта используется схема: <span class="mono">введённый Brand + нормализованный SN</span>.</div>
+      </div>
       <div id="status" class="status"></div>
 
       <div class="info">
@@ -232,16 +241,21 @@
         <article class="result"><div class="vendor">MGTS</div><div id="MGTS" class="value mono">—</div><button class="copy" type="button" data-copy="MGTS">Копировать</button></article>
         <article class="result"><div class="vendor">SERCOMM</div><div id="SERCOMM" class="value mono">—</div><button class="copy" type="button" data-copy="SERCOMM">Копировать</button></article>
         <article class="result"><div class="vendor">Tenda</div><div id="Tenda" class="value mono">—</div><button class="copy" type="button" data-copy="Tenda">Копировать</button></article>
+        <article class="result"><div class="vendor">Rotek</div><div id="Rotek" class="value mono">—</div><button class="copy" type="button" data-copy="Rotek">Копировать</button></article>
+        <article class="result"><div class="vendor">Electra</div><div id="Electra" class="value mono">—</div><button class="copy" type="button" data-copy="Electra">Копировать</button></article>
+        <article class="result"><div class="vendor">Ручной Brand</div><div id="CustomBrand" class="value mono">—</div><button class="copy" type="button" data-copy="CustomBrand">Копировать</button></article>
       </div>
     </section>
-
+    
     <p class="footer">Если кому то интересен процесс то схема простая:
     Brand+SN -> SHA256 -> Первые 12 байт в HEX -> Base64</p>
-  </main>
+   </main>
 
   <script>
     var SNInput = document.getElementById('SNInput');
     var runBtn = document.getElementById('runBtn');
+    var brandInput = document.getElementById('brandInput');
+    var customBtn = document.getElementById('customBtn');
     var statusEl = document.getElementById('status');
     var normalizedSNEl = document.getElementById('normalizedSN');
 
@@ -250,7 +264,9 @@
       { id: 'Iskratel', label: 'Iskratel' },
       { id: 'MGTS', label: 'MGTS' },
       { id: 'SERCOMM', label: 'SERCOMM' },
-      { id: 'Tenda', label: 'Transservice' }
+      { id: 'Tenda', label: 'Transservice' },
+      { id: 'Rotek', label: 'Rotek' },
+      { id: 'Electra', label: 'Electra' }
     ];
 
     function setStatus(text, type) {
@@ -365,6 +381,7 @@
       for (var i = 0; i < vendors.length; i++) {
         document.getElementById(vendors[i].id).textContent = '—';
       }
+      document.getElementById('CustomBrand').textContent = '—';
 
       if (!isValidSN(SN)) {
         setStatus('Ошибка: SN должен быть вида HWTCB5210BA3, 48575443B5210BA3, B5210BA3, 53434F4D1A08048A или 49534B5461952F89.', 'bad');
@@ -378,9 +395,36 @@
       setStatus('Значения рассчитаны.', 'ok');
     }
 
+
+    function calculateCustomBrandValue() {
+      var SN = normalizeSN(SNInput.value);
+      normalizedSNEl.textContent = SN || '—';
+
+      if (!isValidSN(SN)) {
+        document.getElementById('CustomBrand').textContent = '—';
+        setStatus('Ошибка: сначала введите корректный SN.', 'bad');
+        return;
+      }
+
+      var brand = String(brandInput.value || '');
+      if (!brand.length) {
+        document.getElementById('CustomBrand').textContent = '—';
+        setStatus('Ошибка: введите Brand / Prefix для ручного расчёта.', 'bad');
+        return;
+      }
+
+      document.getElementById('CustomBrand').textContent = vendorValue(brand, SN);
+      setStatus('Ручной Brand рассчитан: ' + brand, 'ok');
+    }
+
     runBtn.addEventListener('click', calculateVendorValues);
+    customBtn.addEventListener('click', calculateCustomBrandValue);
     SNInput.addEventListener('keydown', function(event) {
       if (event.key === 'Enter') calculateVendorValues();
+    });
+
+    brandInput.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') calculateCustomBrandValue();
     });
 
     var copyButtons = document.querySelectorAll('[data-copy]');
