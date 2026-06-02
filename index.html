@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title> RT SN Password Generator</title>
+  <title> RT SN password Generator</title>
   <style>
     :root {
       --bg: #080d1d;
@@ -154,7 +154,7 @@
       color: var(--text);
       word-break: break-all;
     }
-    .grid { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
     .result {
       position: relative;
       min-height: 132px;
@@ -214,16 +214,16 @@
     <section class="card">
 
 
-      <label for="snInput">Серийный номер</label>
+      <label for="SNInput">Серийный номер</label>
       <div class="input-row">
-        <input id="snInput" autocomplete="off" spellcheck="false" placeholder="Введите серийный номер" />
+        <input id="SNInput" autocomplete="off" spellcheck="false" placeholder="Введите серийный номер" />
         <button id="runBtn" type="button">Рассчитать</button>
       </div>
       <div class="hint">Поддерживаются форматы: <span class="mono">HWTCB5210BA6</span>, <span class="mono">48575443B5210BA6</span> или только хвост <span class="mono">B5210BA6</span>.</div>
       <div id="status" class="status"></div>
 
       <div class="info">
-        <div class="line"><span>Нормализованный SN</span><strong id="normalizedSn" class="mono">—</strong></div>
+        <div class="line"><span>Нормализованный SN</span><strong id="normalizedSN" class="mono">—</strong></div>
       </div>
 
       <div class="grid">
@@ -231,6 +231,7 @@
         <article class="result"><div class="vendor">Iskratel</div><div id="Iskratel" class="value mono">—</div><button class="copy" type="button" data-copy="Iskratel">Копировать</button></article>
         <article class="result"><div class="vendor">MGTS</div><div id="MGTS" class="value mono">—</div><button class="copy" type="button" data-copy="MGTS">Копировать</button></article>
         <article class="result"><div class="vendor">SERCOMM</div><div id="SERCOMM" class="value mono">—</div><button class="copy" type="button" data-copy="SERCOMM">Копировать</button></article>
+        <article class="result"><div class="vendor">Tenda</div><div id="Tenda" class="value mono">—</div><button class="copy" type="button" data-copy="Tenda">Копировать</button></article>
       </div>
     </section>
 
@@ -239,33 +240,34 @@
   </main>
 
   <script>
-    var snInput = document.getElementById('snInput');
+    var SNInput = document.getElementById('SNInput');
     var runBtn = document.getElementById('runBtn');
     var statusEl = document.getElementById('status');
-    var normalizedSnEl = document.getElementById('normalizedSn');
+    var normalizedSNEl = document.getElementById('normalizedSN');
 
     var vendors = [
       { id: 'Huawei', label: 'Huawei' },
       { id: 'Iskratel', label: 'Iskratel' },
       { id: 'MGTS', label: 'MGTS' },
-      { id: 'SERCOMM', label: 'SERCOMM' }
+      { id: 'SERCOMM', label: 'SERCOMM' },
+      { id: 'Tenda', label: 'Transservice' }
     ];
 
     function setStatus(text, type) {
       statusEl.textContent = text;
-      statusEl.className = ('status ' + (type || '')).trim();
+      statusEl.clasSName = ('status ' + (type || '')).trim();
     }
 
-    function normalizeSn(value) {
-      var sn = String(value || '').replace(/[\s\t\r\n:-]/g, '').toUpperCase();
-      if (sn.indexOf('HWTC') === 0) sn = '48575443' + sn.slice(4);
-      if (/^[0-9A-F]{16}$/.test(sn)) return sn;
-      if (/^[0-9A-F]{8}$/.test(sn)) return '48575443' + sn;
-      return sn;
+    function normalizeSN(value) {
+      var SN = String(value || '').replace(/[\s\t\r\n:-]/g, '').toUpperCase();
+      if (SN.indexOf('HWTC') === 0) SN = '48575443' + SN.slice(4);
+      if (/^[0-9A-F]{16}$/.test(SN)) return SN;
+      if (/^[0-9A-F]{8}$/.test(SN)) return '48575443' + SN;
+      return SN;
     }
 
-    function isValidSn(sn) {
-      return /^[0-9A-F]{16}$/.test(sn);
+    function isValidSN(SN) {
+      return /^[0-9A-F]{16}$/.test(SN);
     }
 
     function utf8Bytes(str) {
@@ -351,33 +353,33 @@
       return out;
     }
 
-    function vendorValue(label, sn) {
-      var digest = sha256Bytes(label + sn);
+    function vendorValue(label, SN) {
+      var digest = sha256Bytes(label + SN);
       return bytesToBase64(digest.slice(0, 12));
     }
 
     function calculateVendorValues() {
-      var sn = normalizeSn(snInput.value);
-      normalizedSnEl.textContent = sn || '—';
+      var SN = normalizeSN(SNInput.value);
+      normalizedSNEl.textContent = SN || '—';
 
       for (var i = 0; i < vendors.length; i++) {
         document.getElementById(vendors[i].id).textContent = '—';
       }
 
-      if (!isValidSn(sn)) {
+      if (!isValidSN(SN)) {
         setStatus('Ошибка: SN должен быть вида HWTCB5210BA3, 48575443B5210BA3, B5210BA3, 53434F4D1A08048A или 49534B5461952F89.', 'bad');
         return;
       }
 
       for (i = 0; i < vendors.length; i++) {
         var vendor = vendors[i];
-        document.getElementById(vendor.id).textContent = vendorValue(vendor.label, sn);
+        document.getElementById(vendor.id).textContent = vendorValue(vendor.label, SN);
       }
       setStatus('Значения рассчитаны.', 'ok');
     }
 
     runBtn.addEventListener('click', calculateVendorValues);
-    snInput.addEventListener('keydown', function(event) {
+    SNInput.addEventListener('keydown', function(event) {
       if (event.key === 'Enter') calculateVendorValues();
     });
 
